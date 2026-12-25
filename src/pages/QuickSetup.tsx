@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,8 @@ const TOTAL_STEPS = 3;
 
 export default function QuickSetup() {
   const navigate = useNavigate();
+  const saving = useRef(false);
+  const [samples, setSamples] = useState(false);
   const [step, setStep] = useState(1);
   const [displayName, setDisplayName] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
@@ -75,6 +77,8 @@ export default function QuickSetup() {
           if (data?.onboarding_complete) {
             navigate("/dashboard", { replace: true });
           } else {
+            const name = data?.display_name?.trim();
+            if (name) setDisplayName(name);
             setCheckingAuth(false);
           }
         });
@@ -97,7 +101,8 @@ export default function QuickSetup() {
   };
 
   const handleSubmit = async () => {
-    if (!canAdvance()) return;
+    if (saving.current || !canAdvance() || !displayName.trim() || !workspaceName.trim()) return;
+    saving.current = true;
     setIsLoading(true);
 
     try {
@@ -109,34 +114,27 @@ export default function QuickSetup() {
 
       const userId = session.user.id;
 
-      const [profileResult, workspaceResult] = await Promise.all([
-        supabase
-          .from("profiles")
-          .update({
-            display_name: displayName.trim(),
-            primary_use_case: useCase,
-            onboarding_complete: true,
-          })
-          .eq("id", userId),
-        supabase
-          .from("workspace_settings")
-          .update({ workspace_name: workspaceName.trim() })
-          .eq("user_id", userId),
-      ]);
+      const workspace = await supabase.from("workspace_settings")
+        .update({ workspace_name: workspaceName.trim() })
+        .eq("user_id", userId).select("user_id").single();
+      if (workspace.error) throw workspace.error;
 
-      if (profileResult.error) throw profileResult.error;
-      if (workspaceResult.error) throw workspaceResult.error;
-
-      void trackEvent("workspace_created");
-
-      await supabase.auth.updateUser({
-        data: {
-          display_name: displayName.trim(),
-          management_type: useCase || undefined,
-        },
+      const metadata = await supabase.auth.updateUser({
+        data: { display_name: displayName.trim(), management_type: useCase },
       });
+      if (metadata.error) throw metadata.error;
 
-      await seedSampleData(userId);
+      const profile = await supabase.from("profiles").update({
+        display_name: displayName.trim(),
+        primary_use_case: useCase,
+        onboarding_complete: true,
+      }).eq("id", userId).select("id").single();
+      if (profile.error) throw profile.error;
+      void trackEvent("workspace_created");
+      if (samples) {
+        try { await seedSampleData(userId); }
+        catch { toast.error("Workspace created. Some sample records could not be added."); }
+      }
 
       toast.success("Welcome to OpsManagerPro!", {
         description: "Your workspace is ready.",
@@ -147,6 +145,7 @@ export default function QuickSetup() {
       console.error("Setup error:", error);
       toast.error("Something went wrong. Please try again.");
     } finally {
+      saving.current = false;
       setIsLoading(false);
     }
   };
@@ -217,7 +216,7 @@ export default function QuickSetup() {
                   Your Name
                 </Label>
                 <Input
-                  id="displayName"
+                  id="displayName" autoComplete="name" enterKeyHint="next"
                   type="text"
                   placeholder="Jane Cooper"
                   value={displayName}
@@ -236,7 +235,7 @@ export default function QuickSetup() {
                   Workspace Name
                 </Label>
                 <Input
-                  id="workspaceName"
+                  id="workspaceName" autoComplete="organization" enterKeyHint="next"
                   type="text"
                   placeholder={displayName ? `${displayName}'s Warehouse` : "Acme Warehouse"}
                   value={workspaceName}
@@ -299,15 +298,21 @@ export default function QuickSetup() {
               </div>
             )}
 
-            {/* Navigation buttons */}
+            {step === TOTAL_STEPS && (
+              <label className="flex min-h-12 items-center gap-3 text-sm">
+                <input type="checkbox" checked={samples} disabled={isLoading}
+                  onChange={e => setSamples(e.target.checked)} />
+                Add sample records to my workspace
+              </label>
+            )}
             <div className="flex gap-2 pt-2">
               {step > 1 && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={handleBack}
+                  aria-label="Previous step" onClick={handleBack}
                   disabled={isLoading}
-                  className="h-10"
+                  className="h-12"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
@@ -315,7 +320,7 @@ export default function QuickSetup() {
               {step < TOTAL_STEPS ? (
                 <Button
                   type="button"
-                  className="flex-1 h-10 text-sm font-medium"
+                  className="flex-1 h-12 text-sm font-medium"
                   disabled={!canAdvance() || isLoading}
                   onClick={handleNext}
                 >
@@ -325,7 +330,7 @@ export default function QuickSetup() {
               ) : (
                 <Button
                   type="button"
-                  className="flex-1 h-10 text-sm font-medium"
+                  className="flex-1 h-12 text-sm font-medium"
                   disabled={!canAdvance() || isLoading}
                   onClick={handleSubmit}
                 >
