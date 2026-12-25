@@ -1,0 +1,17 @@
+{
+  "name": "opsmanagerpro-iphone",
+  "private": true,
+  "scripts": {
+    "prepareApp": "node prepare.mjs",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/keyboard": "^7.0.0"
+  }
+}
