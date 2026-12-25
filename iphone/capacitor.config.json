@@ -1,0 +1,14 @@
+{
+  "appId": "com.dmart19.opsmanagerpro",
+  "appName": "OpsManagerPro",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#1a1f36"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "native"
+    }
+  }
+}
