@@ -637,7 +637,7 @@ const PalletBuilder = ({ embedded = false }: { embedded?: boolean } = {}) => {
   }, [applyBuild]);
 
   const handleDeleteBuild = useCallback(async (id: string) => {
-    await deleteSavedBuild(id);
+    if (!await deleteSavedBuild(id)) return;
     if (activeBuildId === id) {
       setActiveBuildId(null);
       setActiveBuildName(null);
@@ -964,7 +964,8 @@ const PalletBuilder = ({ embedded = false }: { embedded?: boolean } = {}) => {
     const palletData = buildPalletData();
     if (!palletData) return;
 
-    await savePalletBuild(name, palletData, true);
+    const saved = await savePalletBuild(name, palletData, true);
+    if (!saved) throw new Error("Template save failed");
   }, [selectedPallet, savePalletBuild, isTourMode, buildPalletData]);
 
   // Device type gate
