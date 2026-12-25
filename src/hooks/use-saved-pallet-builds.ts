@@ -145,7 +145,7 @@ export const useSavedPalletBuilds = () => {
       const { error } = await supabase
         .from("saved_pallet_builds")
         .delete()
-        .eq("id", id);
+        .eq("id", id).select("id").single();
 
       if (error) throw error;
 
@@ -154,11 +154,13 @@ export const useSavedPalletBuilds = () => {
       });
 
       queryClient.invalidateQueries({ queryKey: SAVED_PALLET_BUILDS_KEY });
+      return true;
     } catch (error: any) {
       console.error("Error deleting saved pallet build:", error);
       toast.error("Error deleting pallet", {
         description: error.message,
       });
+      return false;
     }
   };
 
