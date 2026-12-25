@@ -1,4 +1,4 @@
-import {readFileSync as read, writeFileSync as write, existsSync, mkdirSync, cpSync} from 'node:fs'
+import {readFileSync as read, writeFileSync as write, existsSync, cpSync} from 'node:fs'
 import {execFileSync as run} from 'node:child_process'
 import {loadEnv} from 'vite'
 import {fileURLToPath} from 'node:url'
@@ -10,9 +10,7 @@ const routes = get('../src/App.tsx')
 for(const path of ['/dashboard','/inventory','/layout-planner','/pallet-builder','/trailer-builder','/people','/calendar','/demo']) {
   if (!routes.includes('path="'+path+'"')) throw Error('Missing route '+path)
 }
-run('npm',['run','build'],{cwd:'..',stdio:'inherit'})
-mkdirSync('www',{recursive:true})
-cpSync('../dist','www',{recursive:true,force:true})
+run('npm',['run','build','--','--outDir','iphone/www','--emptyOutDir'],{cwd:'..',stdio:'inherit'})
 const html = get('www/index.html')
 if (!html.includes('</head>')) throw Error('Invalid build')
 write('www/index.html',html.replace('</head>','<script defer src="/iphone.js"></script></head>'))
