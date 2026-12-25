@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Link, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { MobileSearchProvider } from "@/contexts/MobileSearchContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -161,6 +161,25 @@ const AuthedOnly = () => {
   );
 };
 
+function StartPage() {
+  const { user, loading } = useAuthState();
+  if (window.location.protocol !== "capacitor:" || window.location.search || window.location.hash) return <LandingPage />;
+  if (loading) return <PageLoader />;
+  if (user) return <Navigate replace to="/dashboard" />;
+  return <main className="min-h-screen flex items-center bg-background px-6 py-10">
+    <div className="mx-auto w-full max-w-sm space-y-5">
+      <img src="/favicon.png" width="60" height="60" alt="" />
+      <h1 className="text-3xl font-bold">OpsManagerPro</h1>
+      <p className="text-muted-foreground">Track inventory, build pallets and plan trailer loads with your team.</p>
+      <Link className="block rounded-xl bg-primary p-4 text-center font-semibold text-primary-foreground" to="/auth?mode=signin">Sign in</Link>
+      <Link className="block rounded-xl border p-4 text-center font-semibold" to="/tour">Explore a sample warehouse</Link>
+      <p className="text-center text-sm text-muted-foreground">Take the tour without an account.</p>
+      <Link className="block text-center p-3 underline" to="/auth?mode=signup">Create an account</Link>
+      <Link className="block text-center p-3 text-sm" to="/legal/privacy">Privacy policy</Link>
+    </div>
+  </main>;
+}
+
 const AppRoutes = () =>
   <RouteTransitionProvider minDuration={80}>
     <AppProvider>
@@ -175,7 +194,7 @@ const AppRoutes = () =>
             <AuthedOnly />
             <Suspense fallback={<PageLoader />}>
               <Routes>
-                <Route path="/" element={<LandingPage />} />
+                <Route path="/" element={<StartPage />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/auth/confirm" element={<AuthConfirm />} />
