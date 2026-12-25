@@ -112,6 +112,9 @@ export const PalletBuilderToolbar = ({
       await onSaveAsTemplate(templateName.trim());
       setTemplateDialogOpen(false);
       setTemplateName("");
+    } catch {
+      // The save hook reports the failure. Keep the draft for retry.
+      return;
     } finally {
       setSaving(false);
     }
