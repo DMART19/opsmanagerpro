@@ -296,10 +296,10 @@ export default function Auth() {
           return;
         }
 
-        loginSchema.parse({ email, password });
+        loginSchema.parse({ email: email.trim(), password });
 
         const { data, error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim(),
           password,
         });
 
@@ -345,7 +345,7 @@ export default function Auth() {
           return;
         }
 
-        signupSchema.parse({ email, password });
+        signupSchema.parse({ email: email.trim(), password });
         // Check for breached password before signup
         const isBreached = await checkPasswordBreached(password);
         if (isBreached) {
@@ -508,7 +508,7 @@ export default function Auth() {
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input
-                      id="email"
+                      id="email" autoComplete="username" autoCapitalize="none" spellCheck={false} inputMode="email"
                       type="email"
                       placeholder="you@example.com"
                       value={email}
@@ -522,7 +522,7 @@ export default function Auth() {
                   <div className="space-y-3">
                     <Label htmlFor="password">Password</Label>
                     <Input
-                      id="password"
+                      id="password" autoComplete={isLogin ? "current-password" : "new-password"}
                       type="password"
                       placeholder="••••••••••••"
                       value={password}
